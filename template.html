@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>JEPX 0.01円コマ数カウンター</title>
+<style>
+  :root{
+    --bg:#eef2f5; --card:#ffffff; --ink:#17242f; --sub:#5b6b78; --line:#d8e0e7;
+    --accent:#0b6e6b; --accent-ink:#ffffff; --chip:#f2f6f8; --bar-track:#e6edf2;
+    --warn-bg:#fff4e0; --warn-ink:#7a4d00;
+    --shadow:0 1px 2px rgba(23,36,47,.06),0 8px 24px rgba(23,36,47,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e151c; --card:#17222c; --ink:#e8eff5; --sub:#9db0bf; --line:#2a3947;
+      --accent:#2dd4bf; --accent-ink:#06231f; --chip:#1d2b38; --bar-track:#24333f;
+      --warn-bg:#33270e; --warn-ink:#f2c66d;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;
+    line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1020px;margin:0 auto;padding:20px 16px 48px}
+  header{margin:6px 2px 18px}
+  h1{font-size:clamp(1.45rem,4.5vw,2.1rem);line-height:1.3;margin:0 0 8px;letter-spacing:.01em}
+  h1 .price{color:var(--accent);white-space:nowrap}
+  .lead{margin:0;color:var(--sub);font-size:.95rem;max-width:44em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .card h2{font-size:1.02rem;margin:0 0 12px}
+  .controls-grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:760px){.controls-grid{grid-template-columns:minmax(300px,5fr) 7fr}}
+  .field-label{display:block;font-size:.8rem;font-weight:700;color:var(--sub);margin-bottom:6px;letter-spacing:.04em}
+  .dates{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dates input[type="date"]{
+    flex:1 1 140px;min-height:44px;padding:8px 10px;font:inherit;font-size:1rem;color:var(--ink);
+    background:var(--chip);border:1px solid var(--line);border-radius:10px;
+  }
+  .dates .tilde{color:var(--sub);font-weight:700}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .presets button{
+    min-height:40px;padding:8px 14px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;
+    color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:999px;
+  }
+  .presets button:hover{border-color:var(--accent)}
+  .presets button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .range-note{font-size:.8rem;color:var(--sub);margin:10px 0 0}
+  .areas{display:flex;flex-wrap:wrap;gap:8px}
+  .area-chip{
+    display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px 8px 11px;
+    border:1px solid var(--line);border-radius:999px;background:var(--chip);cursor:pointer;
+    font-size:.95rem;font-weight:600;user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .area-chip input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+  .area-chip .dot{width:11px;height:11px;border-radius:3px;flex:none}
+  .area-chip:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .area-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .area-actions button{
+    min-height:38px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer;
+    background:none;border:1px solid var(--line);border-radius:8px;color:var(--sub);
+  }
+  .summary{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:2px 2px 14px}
+  .summary .period{font-size:1.08rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .summary .days{color:var(--sub);font-size:.9rem}
+  .compare{
+    display:none;margin:0 0 14px;padding:12px 16px;border-radius:12px;
+    background:var(--chip);border:1px solid var(--line);font-size:.98rem;
+  }
+  .compare strong{font-variant-numeric:tabular-nums}
+  .table-head,.row{
+    display:grid;align-items:center;gap:8px 14px;
+    grid-template-columns:104px 128px 1fr 300px;
+  }
+  .table-head{font-size:.78rem;font-weight:700;color:var(--sub);letter-spacing:.03em;padding:0 4px 8px;border-bottom:1px solid var(--line)}
+  .table-head .num,.row .stats{text-align:right}
+  .row{padding:14px 4px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .area-name{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.02rem;white-space:nowrap}
+  .row .area-name .dot{width:12px;height:12px;border-radius:3px;flex:none}
+  .row .count{font-size:1.9rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row .count small{font-size:.82rem;font-weight:700;color:var(--sub);margin-left:3px}
+  .row .bar{height:16px;background:var(--bar-track);border-radius:5px;overflow:hidden;min-width:60px}
+  .row .bar i{display:block;height:100%;border-radius:5px;transition:width .35s ease}
+  .row .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;font-variant-numeric:tabular-nums}
+  .row .stats .v{font-weight:700;font-size:.98rem;white-space:nowrap}
+  .row .stats .k{display:none}
+  @media(max-width:820px){
+    .table-head{display:none}
+    .row{grid-template-columns:1fr auto;grid-template-areas:"name count" "bar bar" "stats stats";padding:16px 2px}
+    .row .area-name{grid-area:name}
+    .row .count{grid-area:count;text-align:right}
+    .row .bar{grid-area:bar}
+    .row .stats{grid-area:stats;text-align:left;grid-template-columns:repeat(4,1fr)}
+    .row .stats .k{display:block;font-size:.72rem;color:var(--sub);font-weight:600}
+    .row .stats .v{font-size:.92rem}
+  }
+  @media(max-width:420px){
+    .row .stats{grid-template-columns:repeat(2,1fr)}
+    .row .count{font-size:1.65rem}
+  }
+  .empty{padding:22px 4px;color:var(--sub)}
+  .chart-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem;font-weight:600;min-width:0}
+  .legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .legend .dot{width:11px;height:11px;border-radius:3px;flex:none}
+  .chart-box{margin-top:10px;min-width:0}
+  .chart-box svg{display:block;width:100%;height:auto}
+  .chart-readout{min-height:1.6em;font-size:.9rem;color:var(--sub);margin-top:8px;font-variant-numeric:tabular-nums}
+  .chart-readout strong{color:var(--ink)}
+  .chart-readout .ro-item{display:inline-block;white-space:nowrap;margin-right:1em}
+  .multiples{display:grid;grid-template-columns:1fr;gap:16px 20px}
+  @media(min-width:760px){.multiples{grid-template-columns:1fr 1fr}}
+  .multiple{min-width:0}
+  .multiple-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:2px}
+  .multiple-head .m-name{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap}
+  .multiple-head .m-name .dot{width:11px;height:11px;border-radius:3px;flex:none}
+  .multiple-head .m-total{color:var(--sub);font-size:.88rem;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .row>*,.table-head>*{min-width:0}
+  .area-count{color:var(--accent);font-weight:700}
+  .notes{font-size:.88rem;color:var(--sub)}
+  .notes h2{color:var(--ink)}
+  .notes ul{margin:0;padding-left:1.25em}
+  .notes li{margin:5px 0}
+  .notes a{color:var(--accent);font-weight:600;padding:2px 0}
+  .source-line{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  @media(prefers-reduced-motion:reduce){.row .bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>JEPXスポット価格が<span class="price">0.01円/kWh</span>になったコマ数</h1>
+    <p class="lead">期間（受渡日）とエリアを選ぶと、30分コマのうち価格が0.01円だったコマ数を数えて比較できます。1日は48コマです。</p>
+  </header>
+
+  <section class="card" aria-label="条件指定">
+    <div class="controls-grid">
+      <div>
+        <span class="field-label" id="period-label">期間（受渡日・両端含む）</span>
+        <div class="dates" role="group" aria-labelledby="period-label">
+          <input type="date" id="from" aria-label="開始日">
+          <span class="tilde">〜</span>
+          <input type="date" id="to" aria-label="終了日">
+        </div>
+        <div class="presets" id="presets"></div>
+        <p class="range-note" id="range-note"></p>
+      </div>
+      <div>
+        <span class="field-label" id="area-label">エリア（複数選択可）</span>
+        <div class="areas" id="areas"></div>
+        <div class="area-actions">
+          <button type="button" id="select-all">全エリア選択</button>
+          <button type="button" id="select-none">選択解除</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="summary">
+    <span class="period" id="summary-period"></span>
+    <span class="days" id="summary-days"></span>
+  </div>
+  <p class="compare" id="compare"></p>
+
+  <section class="card" aria-label="集計結果">
+    <div class="table-head" aria-hidden="true">
+      <span>エリア</span><span>0.01円コマ数</span><span></span>
+      <span class="num">時間換算 ／ 割合 ／ 1日平均 ／ 有効コマ数</span>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section class="card" aria-label="推移グラフ">
+    <div class="chart-head">
+      <h2 id="chart-title">月別推移</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="chart-box" id="chart"></div>
+    <p class="chart-readout" id="chart-readout"></p>
+  </section>
+
+  <section class="card notes" aria-label="注記">
+    <h2>読み方・注記</h2>
+    <ul>
+      <li>期間は開始日・終了日の両端を含みます。日付は受渡日です。</li>
+      <li>0.01円/kWhは取引の呼値の単位（刻み幅）で、事実上の下限価格です。ここでは価格がちょうど0.01円だったコマを数えています。</li>
+      <li>割合は「0.01円コマ数 ÷ 有効コマ数」です。エリアプライスが空欄のコマ（2011年の東京、2018年の北海道など）は分母から除外しています。</li>
+      <li>価格が0.01円であることと、再エネの出力制御が実施されたことは同じではありません。出力制御の有無はこの集計からは分かりません。</li>
+      <li>月別グラフの両端の月は、指定期間に含まれる日だけを集計した部分月になることがあります。期間が3年を超えると年別表示に切り替わります。</li>
+      <li id="data-range"></li>
+      <li>データは毎日夕方（日本時間）にJEPX公式CSVから自動取得して更新しています。取得に失敗した日は前回までのデータを表示します。</li>
+    </ul>
+    <p class="source-line">出所：<a href="https://www.jepx.jp/" target="_blank" rel="noopener">一般社団法人 日本卸電力取引所（JEPX）</a>スポット市場取引結果（年度別CSV）。集計は本サイトによるものです。</p>
+  </section>
+</div>
+
+<script>
+var DATA = __JEPX_DATA_JSON__;
+var COLORS = ["#7a8699","#4a90d9","#12a594","#e5484d","#f76b15","#8e4ec6","#d6409f","#b7791f","#46a758","#d99a06"];
+var AREAS = DATA.areas;
+var FIRST = DATA.first_date, LAST = DATA.last_date;
+var DEFAULT_FROM = "2025-11-01", DEFAULT_TO = "2026-12-01";
+
+function parseDate(s){ var p=s.split("-"); return Date.UTC(+p[0], +p[1]-1, +p[2]); }
+function fmtDate(ms){ var d=new Date(ms); function z(n){return (n<10?"0":"")+n;}
+  return d.getUTCFullYear()+"-"+z(d.getUTCMonth()+1)+"-"+z(d.getUTCDate()); }
+function jpDate(s){ var p=s.split("-"); return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日"; }
+function num(n){ return n.toLocaleString("ja-JP"); }
+function clampDate(s){ if(s<FIRST) return FIRST; if(s>LAST) return LAST; return s; }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+// ---- state from URL ----
+var params = new URLSearchParams(location.search);
+var state = {
+  from: clampDate(params.get("from") || DEFAULT_FROM),
+  to: clampDate(params.get("to") || DEFAULT_TO),
+  areas: null
+};
+if(state.from > state.to){ var t=state.from; state.from=state.to; state.to=t; }
+(function(){
+  var a = params.get("areas");
+  if(a){
+    var names = a.split(",").map(function(s){return s.trim();});
+    var idx = names.map(function(n){return AREAS.indexOf(n);})
+      .filter(function(i,pos,arr){return i>=0 && arr.indexOf(i)===pos;});
+    if(idx.length) state.areas = idx;
+  }
+  if(!state.areas) state.areas = [AREAS.indexOf("東北"), AREAS.indexOf("九州")];
+})();
+
+// ---- controls ----
+var fromEl = document.getElementById("from"), toEl = document.getElementById("to");
+fromEl.min = toEl.min = FIRST; fromEl.max = toEl.max = LAST;
+fromEl.value = state.from; toEl.value = state.to;
+document.getElementById("range-note").textContent =
+  "データ範囲：" + jpDate(FIRST) + "〜" + jpDate(LAST) + "（受渡日）";
+
+var lastMs = parseDate(LAST);
+var PRESETS = [
+  {label:"例の期間", from:DEFAULT_FROM, to:DEFAULT_TO},
+  {label:"直近1年", from:fmtDate(lastMs - 364*86400000), to:LAST},
+  {label:"2025年度", from:"2025-04-01", to:"2026-03-31"},
+  {label:"2024年度", from:"2024-04-01", to:"2025-03-31"},
+  {label:"全期間", from:FIRST, to:LAST}
+];
+var presetsEl = document.getElementById("presets");
+PRESETS.forEach(function(p){
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = p.label;
+  b.title = jpDate(p.from) + "〜" + jpDate(p.to);
+  b.dataset.from = p.from; b.dataset.to = p.to;
+  b.addEventListener("click", function(){
+    state.from = p.from; state.to = p.to;
+    fromEl.value = p.from; toEl.value = p.to;
+    render();
+  });
+  presetsEl.appendChild(b);
+});
+
+var areasEl = document.getElementById("areas");
+var checkboxes = AREAS.map(function(name, i){
+  var label = document.createElement("label");
+  label.className = "area-chip";
+  var cb = document.createElement("input");
+  cb.type = "checkbox"; cb.value = i;
+  cb.checked = state.areas.indexOf(i) >= 0;
+  cb.addEventListener("change", function(){
+    state.areas = checkboxes.filter(function(c){return c.checked;})
+      .map(function(c){return +c.value;});
+    render();
+  });
+  var dot = document.createElement("span");
+  dot.className = "dot"; dot.style.background = COLORS[i];
+  label.appendChild(cb); label.appendChild(dot);
+  label.appendChild(document.createTextNode(name));
+  areasEl.appendChild(label);
+  return cb;
+});
+document.getElementById("select-all").addEventListener("click", function(){
+  checkboxes.forEach(function(c){c.checked=true;});
+  state.areas = AREAS.map(function(_,i){return i;});
+  render();
+});
+document.getElementById("select-none").addEventListener("click", function(){
+  checkboxes.forEach(function(c){c.checked=false;});
+  state.areas = [];
+  render();
+});
+
+function onDateChange(){
+  if(!fromEl.value || !toEl.value) return;
+  var f = clampDate(fromEl.value), t = clampDate(toEl.value);
+  if(f > t){ var tmp=f; f=t; t=tmp; }
+  state.from = f; state.to = t;
+  fromEl.value = f; toEl.value = t;
+  render();
+}
+fromEl.addEventListener("change", onDateChange);
+toEl.addEventListener("change", onDateChange);
+
+// ---- aggregation ----
+function rowsInRange(){
+  // days are sorted; binary search bounds
+  var days = DATA.days, lo = 0, hi = days.length;
+  while(lo < hi){ var mid=(lo+hi)>>1; if(days[mid][0] < state.from) lo=mid+1; else hi=mid; }
+  var start = lo; hi = days.length;
+  while(lo < hi){ var mid2=(lo+hi)>>1; if(days[mid2][0] <= state.to) lo=mid2+1; else hi=mid2; }
+  return days.slice(start, lo);
+}
+
+function syncUrl(){
+  var q = new URLSearchParams();
+  q.set("from", state.from); q.set("to", state.to);
+  q.set("areas", state.areas.map(function(i){return AREAS[i];}).join(","));
+  try{ history.replaceState(null, "", "?" + q.toString()); }catch(e){}
+}
+
+function render(){
+  syncUrl();
+  Array.prototype.forEach.call(presetsEl.children, function(b){
+    b.classList.toggle("active", b.dataset.from===state.from && b.dataset.to===state.to);
+  });
+  var rows = rowsInRange();
+  var ndays = rows.length;
+  document.getElementById("summary-period").textContent =
+    jpDate(state.from) + " 〜 " + jpDate(state.to);
+  document.getElementById("summary-days").textContent =
+    ndays + "日間・全" + num(ndays*48) + "コマ（1日48コマ）";
+
+  var totals = state.areas.map(function(i){
+    var c=0, v=0;
+    for(var r=0;r<rows.length;r++){ c+=rows[r][1+i]; v+=rows[r][11+i]; }
+    return {i:i, name:AREAS[i], count:c, valid:v};
+  }).sort(function(a,b){return b.count-a.count;});
+
+  document.getElementById("area-label").innerHTML =
+    "エリア（複数選択可）" + (state.areas.length ?
+      ' <span class="area-count">' + state.areas.length + "件選択中</span>" : "");
+
+  // compare strip (two or more areas)
+  var cmp = document.getElementById("compare");
+  if(totals.length>=2){
+    var hi=totals[0], lo=totals[totals.length-1];
+    if(hi.count===lo.count){
+      cmp.innerHTML = totals.length===2 ?
+        "<strong>" + esc(hi.name) + "</strong>と<strong>" + esc(lo.name) + "</strong>は同じコマ数です。" :
+        "選択した" + totals.length + "エリアはすべて同じコマ数（<strong>" + num(hi.count) + "コマ</strong>）です。";
+    } else if(totals.length===2){
+      var ratio2 = lo.count>0 ? "（" + (hi.count/lo.count).toFixed(2) + "倍）" : "";
+      cmp.innerHTML = "<strong>" + esc(hi.name) + "</strong>は<strong>" + esc(lo.name) +
+        "</strong>より <strong>" + num(hi.count-lo.count) + "コマ</strong>多く、0.01円になっています" + ratio2 + "。";
+    } else {
+      var ratioN = lo.count>0 ? "（" + (hi.count/lo.count).toFixed(2) + "倍）" : "";
+      cmp.innerHTML = "最多は<strong>" + esc(hi.name) + " " + num(hi.count) + "コマ</strong>、最少は<strong>" +
+        esc(lo.name) + " " + num(lo.count) + "コマ</strong>で、差は <strong>" +
+        num(hi.count-lo.count) + "コマ</strong>" + ratioN + "です。";
+    }
+    cmp.style.display = "block";
+  } else {
+    cmp.style.display = "none";
+  }
+
+  // results table
+  var res = document.getElementById("results");
+  if(!totals.length){
+    res.innerHTML = '<p class="empty">エリアを1つ以上選んでください。</p>';
+  } else {
+    var max = Math.max.apply(null, totals.map(function(t){return t.count;})) || 1;
+    res.innerHTML = totals.map(function(t){
+      var hours = t.count/2;
+      var hoursStr = (hours % 1 === 0 ? num(hours) : hours.toLocaleString("ja-JP",{minimumFractionDigits:1,maximumFractionDigits:1}));
+      var pct = t.valid ? (t.count/t.valid*100).toFixed(2) : "—";
+      var perDay = ndays ? (t.count/ndays).toFixed(2) : "—";
+      return '<div class="row">' +
+        '<span class="area-name"><span class="dot" style="background:'+COLORS[t.i]+'"></span>'+esc(t.name)+'</span>' +
+        '<span class="count">'+num(t.count)+'<small>コマ</small></span>' +
+        '<span class="bar"><i style="width:'+(t.count/max*100).toFixed(1)+'%;background:'+COLORS[t.i]+'"></i></span>' +
+        '<span class="stats">' +
+          '<span><span class="k">時間換算</span><span class="v">'+hoursStr+'時間</span></span>' +
+          '<span><span class="k">割合</span><span class="v">'+pct+'%</span></span>' +
+          '<span><span class="k">1日平均</span><span class="v">'+perDay+'コマ</span></span>' +
+          '<span><span class="k">有効コマ数</span><span class="v">'+num(t.valid)+'</span></span>' +
+        '</span></div>';
+    }).join("");
+  }
+
+  renderChart(rows);
+}
+
+function renderChart(rows){
+  var spanDays = (parseDate(state.to) - parseDate(state.from))/86400000 + 1;
+  var yearly = spanDays > 365*3;
+  document.getElementById("chart-title").textContent =
+    (yearly ? "年別" : "月別") + "推移（0.01円コマ数）";
+  document.getElementById("legend").innerHTML = state.areas.map(function(i){
+    return '<span><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(AREAS[i])+'</span>';
+  }).join("");
+  var chartEl = document.getElementById("chart");
+  var readout = document.getElementById("chart-readout");
+  if(!state.areas.length || !rows.length){
+    chartEl.innerHTML = '<p class="empty">表示するデータがありません。</p>';
+    readout.textContent = "";
+    return;
+  }
+  // buckets
+  var buckets = [], byKey = {};
+  rows.forEach(function(r){
+    var key = yearly ? r[0].slice(0,4) : r[0].slice(0,7);
+    var b = byKey[key];
+    if(!b){ b = {key:key, vals:{}}; byKey[key]=b; buckets.push(b); }
+    state.areas.forEach(function(i){ b.vals[i] = (b.vals[i]||0) + r[1+i]; });
+  });
+  var maxV = 0;
+  buckets.forEach(function(b){ state.areas.forEach(function(i){
+    if(b.vals[i] > maxV) maxV = b.vals[i]; }); });
+  // nice ceiling
+  var pow = Math.pow(10, Math.floor(Math.log10(maxV || 1)));
+  var ceil = Math.ceil((maxV || 1) / (pow/2)) * (pow/2);
+  if(ceil <= 0) ceil = 1;
+
+  // draw at the container's real width so axis text stays legible on phones
+  var W = Math.max(300, Math.min(960, chartEl.clientWidth || 960));
+  lastChartW = W;
+  var H = W < 560 ? 300 : 340, padL = 46, padR = 10, padT = 14, padB = 44;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var groupW = plotW / buckets.length;
+  var n = state.areas.length;
+  // too many series for grouped bars: one panel per area, shared scale
+  if(n > 1 && (groupW*0.78)/n < 6.5){
+    renderMultiples(buckets, ceil, yearly, chartEl, readout);
+    return;
+  }
+  var barW = Math.max(1.5, Math.min(26, (groupW*0.78)/n));
+  var groupInner = barW * n;
+  var labelEvery = Math.max(1, Math.ceil(buckets.length / Math.max(4, Math.floor(W/64))));
+
+  var s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(yearly?"年別":"月別")+'の0.01円コマ数グラフ">';
+  // gridlines
+  for(var g=0; g<=4; g++){
+    var val = ceil * g / 4;
+    var y = padT + plotH - plotH * g / 4;
+    s += '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+    s += '<text x="'+(padL-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="var(--sub)">'+num(Math.round(val))+'</text>';
+  }
+  buckets.forEach(function(b, bi){
+    var gx = padL + groupW*bi + (groupW-groupInner)/2;
+    state.areas.forEach(function(i, ai){
+      var v = b.vals[i] || 0;
+      var h = plotH * v / ceil;
+      var x = gx + barW*ai, y = padT + plotH - h;
+      var label = bucketLabel(b.key, yearly);
+      s += '<rect class="bar-rect" data-bucket="'+bi+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+
+        '" width="'+Math.max(1,barW-1).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+
+        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+label+" "+esc(AREAS[i])+"："+num(v)+"コマ</title></rect>";
+    });
+    if(bi % labelEvery === 0){
+      var cx = padL + groupW*bi + groupW/2;
+      s += '<text x="'+cx.toFixed(1)+'" y="'+(H-padB+20)+'" text-anchor="middle" font-size="11.5" fill="var(--sub)">'+
+        bucketShort(b.key, yearly)+'</text>';
+    }
+  });
+  s += "</svg>";
+  chartEl.innerHTML = s;
+
+  attachReadout(chartEl, readout, buckets, yearly);
+}
+
+var lastChartW = 0;
+function attachReadout(chartEl, readout, buckets, yearly){
+  function showReadout(bi){
+    var b = buckets[bi];
+    readout.innerHTML = '<span class="ro-item"><strong>' + bucketLabel(b.key, yearly) + "</strong></span>" +
+      state.areas.map(function(i){
+        return '<span class="ro-item">' + esc(AREAS[i]) + " " + num(b.vals[i]||0) + "コマ</span>";
+      }).join("");
+  }
+  showReadout(buckets.length - 1);
+  Array.prototype.forEach.call(chartEl.querySelectorAll(".bar-rect"), function(rect){
+    var bi = +rect.dataset.bucket;
+    rect.addEventListener("pointerenter", function(){ showReadout(bi); });
+    rect.addEventListener("click", function(){ showReadout(bi); });
+  });
+}
+
+// one small panel per area (common y-scale) when grouped bars would be too thin
+function renderMultiples(buckets, ceil, yearly, chartEl, readout){
+  var cols = (chartEl.clientWidth || 960) >= 760 ? 2 : 1;
+  var panelW = Math.max(280, Math.floor(((chartEl.clientWidth || 960) - (cols-1)*20) / cols));
+  var H = 168, padL = 40, padR = 6, padT = 8, padB = 30;
+  var plotW = panelW - padL - padR, plotH = H - padT - padB;
+  var slotW = plotW / buckets.length;
+  var barW = Math.max(1, Math.min(30, slotW*0.72));
+  var labelEvery = Math.max(1, Math.ceil(buckets.length / Math.max(4, Math.floor(panelW/64))));
+  var html = '<div class="multiples">' + state.areas.map(function(i){
+    var total = 0;
+    buckets.forEach(function(b){ total += b.vals[i] || 0; });
+    var s = '<div class="multiple"><div class="multiple-head">' +
+      '<span class="m-name"><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(AREAS[i])+'</span>' +
+      '<span class="m-total">計 ' + num(total) + 'コマ</span></div>';
+    s += '<svg viewBox="0 0 '+panelW+' '+H+'" role="img" aria-label="'+esc(AREAS[i])+'の'+(yearly?"年別":"月別")+'0.01円コマ数">';
+    [0, 0.5, 1].forEach(function(f){
+      var y = padT + plotH - plotH*f;
+      s += '<line x1="'+padL+'" y1="'+y+'" x2="'+(panelW-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
+      s += '<text x="'+(padL-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="var(--sub)">'+num(Math.round(ceil*f))+'</text>';
+    });
+    buckets.forEach(function(b, bi){
+      var v = b.vals[i] || 0;
+      var h = plotH * v / ceil;
+      var x = padL + slotW*bi + (slotW-barW)/2, y = padT + plotH - h;
+      s += '<rect class="bar-rect" data-bucket="'+bi+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+
+        '" width="'+barW.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+
+        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+bucketLabel(b.key, yearly)+" "+esc(AREAS[i])+"："+num(v)+"コマ</title></rect>";
+      if(bi % labelEvery === 0){
+        s += '<text x="'+(padL + slotW*bi + slotW/2).toFixed(1)+'" y="'+(H-padB+18)+
+          '" text-anchor="middle" font-size="11" fill="var(--sub)">'+bucketShort(b.key, yearly)+'</text>';
+      }
+    });
+    return s + "</svg></div>";
+  }).join("") + "</div>";
+  chartEl.innerHTML = html;
+  attachReadout(chartEl, readout, buckets, yearly);
+}
+function bucketLabel(key, yearly){
+  if(yearly) return key + "年";
+  var p = key.split("-"); return p[0] + "年" + (+p[1]) + "月";
+}
+function bucketShort(key, yearly){
+  if(yearly) return key;
+  var p = key.split("-");
+  return (+p[1] === 1) ? p[0] + "/1" : (+p[1]) + "月";
+}
+
+(function(){
+  var gen = DATA.generated_at; // 2026-12-16T19:28:35+09:00
+  var genStr = gen.slice(0,10).replace(/-/g,"/") + " " + gen.slice(11,16);
+  document.getElementById("data-range").textContent =
+    "データ範囲は受渡日" + jpDate(FIRST) + "〜" + jpDate(LAST) +
+    "（生成時点の翌日受渡分を含む）。データ生成：" + genStr + "。";
+})();
+
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    var w = document.getElementById("chart").clientWidth || 0;
+    if(Math.abs(w - lastChartW) > 40) render();
+  }, 200);
+});
+
+render();
+</script>
+</body>
+</html>
