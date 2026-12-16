@@ -12,6 +12,9 @@
   python3 update_data.py --all      # 全年度（2005年度〜）を取得してマージ
   python3 update_data.py --dry-run  # 取得と検証だけ（書き込まない）
   python3 update_data.py --from-dir DIR  # DIR/spot_summary_YYYY.csv から読む（オフライン検証用）
+
+手動で更新を走らせたいときは、このファイルへのpushでもGitHub Actionsが起動する
+（workflow_dispatchでも可）。
 """
 import argparse
 import csv
