@@ -20,6 +20,14 @@ function fmtDate(ms){ var d=new Date(ms); function z(n){return (n<10?"0":"")+n;}
 function jpDate(s){ var p=s.split("-"); return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日"; }
 function num(n){ return n.toLocaleString("ja-JP"); }
 function clampDate(s){ if(s<FIRST) return FIRST; if(s>LAST) return LAST; return s; }
+function addYears(s, n){
+  // 暦年でn年後（2/29はその年の月末に丸める）
+  var p = s.split("-"), y = +p[0] + n, m = +p[1], d = +p[2];
+  var dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  if(d > dim) d = dim;
+  function z(v){ return (v<10?"0":"")+v; }
+  return y + "-" + z(m) + "-" + z(d);
+}
 function validDate(s, fallback){
   // 実在する日付だけ通す（2025-13-99 のようなURLパラメータで表示と集計が食い違わないように）
   if(!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return fallback;
@@ -38,13 +46,15 @@ var state = {
 if(state.from > state.to){ var t=state.from; state.from=state.to; state.to=t; }
 (function(){
   var a = params.get("areas");
-  if(a){
+  if(a === "none" || a === ""){
+    state.areas = [];  // 0件選択もURLで再現できる
+  } else if(a){
     var names = a.split(",").map(function(s){return s.trim();});
     var idx = names.map(function(n){return AREAS.indexOf(n);})
       .filter(function(i,pos,arr){return i>=0 && arr.indexOf(i)===pos;});
     if(idx.length) state.areas = idx;
   }
-  if(!state.areas) state.areas = [AREAS.indexOf("東北"), AREAS.indexOf("九州")];
+  if(state.areas === null) state.areas = [AREAS.indexOf("東北"), AREAS.indexOf("九州")];
 })();
 
 // ---- controls ----
@@ -107,8 +117,9 @@ document.getElementById("select-none").addEventListener("click", function(){
 });
 
 function onDateChange(){
-  if(!fromEl.value || !toEl.value) return;
-  var f = clampDate(fromEl.value), t = clampDate(toEl.value);
+  // 空欄・不正値は直前の状態に戻す（入力欄と集計値が食い違わないように）
+  var f = clampDate(validDate(fromEl.value, state.from));
+  var t = clampDate(validDate(toEl.value, state.to));
   if(f > t){ var tmp=f; f=t; t=tmp; }
   state.from = f; state.to = t;
   fromEl.value = f; toEl.value = t;
@@ -130,14 +141,17 @@ function rowsInRange(){
 function syncUrl(){
   var q = new URLSearchParams();
   q.set("from", state.from); q.set("to", state.to);
-  q.set("areas", state.areas.map(function(i){return AREAS[i];}).join(","));
+  q.set("areas", state.areas.length ?
+    state.areas.map(function(i){return AREAS[i];}).join(",") : "none");
   try{ history.replaceState(null, "", "?" + q.toString()); }catch(e){}
 }
 
 function render(){
   syncUrl();
   Array.prototype.forEach.call(presetsEl.children, function(b){
-    b.classList.toggle("active", b.dataset.from===state.from && b.dataset.to===state.to);
+    var on = b.dataset.from===state.from && b.dataset.to===state.to;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   var rows = rowsInRange();
   var ndays = rows.length;
@@ -207,8 +221,7 @@ function render(){
 }
 
 function renderChart(rows){
-  var spanDays = (parseDate(state.to) - parseDate(state.from))/86400000 + 1;
-  var yearly = spanDays > 365*3;
+  var yearly = state.to > addYears(state.from, 3);
   document.getElementById("chart-title").textContent =
     (yearly ? "年別" : "月別") + "推移（0.01円コマ数）";
   document.getElementById("legend").innerHTML = state.areas.map(function(i){
