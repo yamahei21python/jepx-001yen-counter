@@ -217,7 +217,17 @@ var DATA = __JEPX_DATA_JSON__;
 var COLORS = ["#7a8699","#4a90d9","#12a594","#e5484d","#f76b15","#8e4ec6","#d6409f","#b7791f","#46a758","#d99a06"];
 var AREAS = DATA.areas;
 var FIRST = DATA.first_date, LAST = DATA.last_date;
-var DEFAULT_FROM = "2025-11-01", DEFAULT_TO = "2026-12-01";
+// 初期表示は「完了した直近12か月」（データ最終日が月末ならその月まで、そうでなければ前月まで）
+function lastComplete12Months(){
+  var p = LAST.split("-"), y = +p[0], m = +p[1], d = +p[2];
+  var monthEnd = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  var endMs = (d === monthEnd) ? parseDate(LAST) : Date.UTC(y, m - 1, 1) - 86400000;
+  var end = new Date(endMs);
+  var startMs = Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1);
+  return { from: fmtDate(startMs), to: fmtDate(endMs) };
+}
+var DEFAULT_RANGE = lastComplete12Months();
+var DEFAULT_FROM = DEFAULT_RANGE.from, DEFAULT_TO = DEFAULT_RANGE.to;
 
 function parseDate(s){ var p=s.split("-"); return Date.UTC(+p[0], +p[1]-1, +p[2]); }
 function fmtDate(ms){ var d=new Date(ms); function z(n){return (n<10?"0":"")+n;}
@@ -260,7 +270,7 @@ document.getElementById("range-note").textContent =
 
 var lastMs = parseDate(LAST);
 var PRESETS = [
-  {label:"例の期間", from:DEFAULT_FROM, to:DEFAULT_TO},
+  {label:"直近12か月", from:DEFAULT_FROM, to:DEFAULT_TO},
   {label:"直近1年", from:fmtDate(lastMs - 364*86400000), to:LAST},
   {label:"2025年度", from:"2025-04-01", to:"2026-03-31"},
   {label:"2024年度", from:"2024-04-01", to:"2025-03-31"},
