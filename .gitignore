@@ -1,3 +1,16 @@
+# ビルド生成物
 dist/
+
+# 取得した生CSV・中間ファイル
 data_raw/
+
+# Python
 __pycache__/
+*.pyc
+.venv/
+
+# エディタ・OS
+.DS_Store
+
+# Vercel CLI
+.vercel

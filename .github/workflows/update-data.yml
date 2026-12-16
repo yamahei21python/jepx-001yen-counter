@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - update_data.py
+      - jepx/**
       - .github/workflows/update-data.yml
 
 permissions:
@@ -22,10 +22,11 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Fetch JEPX CSV and merge into data.json
-        run: python3 update_data.py
+        run: python3 -m jepx
       - name: Commit if data changed
         run: |
           if git diff --quiet -- data.json; then

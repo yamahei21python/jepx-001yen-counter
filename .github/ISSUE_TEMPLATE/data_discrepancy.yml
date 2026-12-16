@@ -1,0 +1,49 @@
+name: データ不整合 / Data discrepancy
+description: 表示されたコマ数がJEPX公式CSVと合わない
+labels: [data]
+body:
+  - type: input
+    id: period
+    attributes:
+      label: 期間
+      placeholder: "2025-04-01 〜 2026-03-31"
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: エリア
+      placeholder: "東北"
+    validations:
+      required: true
+  - type: input
+    id: shown
+    attributes:
+      label: サイトの表示値（コマ数）
+      placeholder: "501"
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: 公式CSVから数えた値（コマ数）
+    validations:
+      required: true
+  - type: input
+    id: csv
+    attributes:
+      label: 使用したCSV
+      placeholder: "spot_summary_2025.csv"
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: 検算ツールの出力
+      description: "`python3 scripts/verify_counts.py spot_summary_2025.csv 2025-04-01 2026-03-31 東北 九州` の出力を貼ってください"
+      render: text
+  - type: textarea
+    id: note
+    attributes:
+      label: 補足
+      description: "気づいた点があれば（例: 0.01円の別表記、空欄セル、欠測日）"

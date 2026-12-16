@@ -1,0 +1,13 @@
+# 改行は LF に統一（Windows でもスクリプトが壊れないように）
+* text=auto eol=lf
+
+# 画像はバイナリ扱い
+*.png binary
+*.jpg binary
+*.ico binary
+
+# JEPX公式CSV（cp932）のテストフィクスチャは変換しない
+*.csv binary
+
+# data.json は日次自動更新の生成物。差分表示・言語統計から除外
+data.json linguist-generated=true -diff

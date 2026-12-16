@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: JEPX公式 スポット市場取引結果
+    url: https://www.jepx.jp/electricpower/market-data/spot/
+    about: 元データの一次資料（年度別CSV）

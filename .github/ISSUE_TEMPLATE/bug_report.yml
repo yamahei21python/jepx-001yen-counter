@@ -1,0 +1,30 @@
+name: バグ報告 / Bug report
+description: 表示・ビルド・自動更新の不具合
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと
+      description: 何が起きたか。エラーメッセージはそのまま貼ってください
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      placeholder: |
+        1. 期間を ... に設定
+        2. エリアを ... に選択
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: 発生したURL（あれば）
+  - type: textarea
+    id: env
+    attributes:
+      label: 環境
+      placeholder: "ブラウザ名/バージョン、OS など"
