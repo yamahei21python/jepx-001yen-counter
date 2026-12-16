@@ -34,6 +34,24 @@ if (scripts.length !== 1) {
           problems.push(`DATA.${key} が不正`);
         }
       }
+      // 全行の形式・数値範囲を確認（0 <= 0.01円コマ数 <= 有効コマ数 <= 48）
+      let badRow = null;
+      for (const row of Array.isArray(data.days) ? data.days : []) {
+        const okLength = Array.isArray(row) && row.length === 1 + 2 * EXPECTED_SERIES;
+        const okValues =
+          okLength &&
+          DATE_PATTERN.test(String(row[0])) &&
+          Array.from({ length: EXPECTED_SERIES }, (_, i) => i).every((i) => {
+            const count = row[1 + i];
+            const valid = row[1 + EXPECTED_SERIES + i];
+            return Number.isInteger(count) && Number.isInteger(valid) && count >= 0 && count <= valid && valid <= 48;
+          });
+        if (!okValues) {
+          badRow = row;
+          break;
+        }
+      }
+      if (badRow !== null) problems.push(`DATA.days に不正な行がある: ${JSON.stringify(badRow).slice(0, 80)}`);
     } catch (error) {
       problems.push(`DATA のJSONが壊れている: ${error.message}`);
     }

@@ -26,13 +26,31 @@ function validateData(data) {
   }
   const series = Array.isArray(data.areas) ? data.areas.length : 0;
   const expectedLength = 1 + 2 * series;
-  const badRow = data.days.find((row) => !Array.isArray(row) || row.length !== expectedLength);
-  if (badRow) {
-    problems.push(`days の行長が ${expectedLength} でない: ${JSON.stringify(badRow).slice(0, 60)}`);
-  } else {
-    if (data.days[0][0] !== data.first_date) problems.push("days 先頭と first_date が不一致");
-    if (data.days[data.days.length - 1][0] !== data.last_date) problems.push("days 末尾と last_date が不一致");
+  let badRows = 0;
+  for (const row of data.days) {
+    if (!Array.isArray(row) || row.length !== expectedLength) {
+      problems.push(`days の行長が ${expectedLength} でない: ${JSON.stringify(row).slice(0, 60)}`);
+      return problems;
+    }
+    const [day, ...values] = row;
+    if (typeof day !== "string" || !DATE_PATTERN.test(day)) {
+      problems.push(`days の日付が不正: ${JSON.stringify(day)}`);
+      return problems;
+    }
+    for (let i = 0; i < series; i += 1) {
+      const count = values[i];
+      const valid = values[series + i];
+      if (!Number.isInteger(count) || !Number.isInteger(valid) || count < 0 || count > valid || valid > 48) {
+        badRows += 1;
+        break;
+      }
+    }
   }
+  if (badRows > 0) {
+    problems.push(`コマ数が不正な日が ${badRows} 日（0 <= 0.01円コマ数 <= 有効コマ数 <= 48 を満たさない）`);
+  }
+  if (data.days[0][0] !== data.first_date) problems.push("days 先頭と first_date が不一致");
+  if (data.days[data.days.length - 1][0] !== data.last_date) problems.push("days 末尾と last_date が不一致");
   return problems;
 }
 
@@ -42,7 +60,7 @@ const problems = validateData(data);
 if (problems.length > 0) {
   throw new Error(`data.json: ${problems.join(" / ")}`);
 }
-if (dataText.includes("</script")) {
+if (/<\/script/i.test(dataText)) {
   throw new Error("data.json: </script を含む（HTMLへ埋め込めない）");
 }
 

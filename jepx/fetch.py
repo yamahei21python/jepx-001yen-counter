@@ -40,6 +40,8 @@ def fetch_fy_csv(
     失敗したら backoff_seconds × 2^(n-1) 秒待って再試行する。
     attempts 回すべて失敗したら FetchError を投げる。
     """
+    if attempts < 1:
+        raise ValueError(f"attempts は1以上が必要: {attempts}")
     last_error: FetchError | None = None
     for attempt in range(1, attempts + 1):
         try:

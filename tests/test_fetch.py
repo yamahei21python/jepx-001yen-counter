@@ -54,6 +54,10 @@ class FetchTest(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 2)
         self.assertEqual(sleeps, [1.0])
 
+    def test_attempts_must_be_positive(self) -> None:
+        with self.assertRaises(ValueError):
+            fetch.fetch_fy_csv(2025, attempts=0, sleep=lambda _: None)
+
     def test_network_error_is_wrapped(self) -> None:
         err = urllib.error.URLError("boom")
         with mock.patch.object(fetch.urllib.request, "urlopen", side_effect=err):
