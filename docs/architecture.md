@@ -17,6 +17,7 @@ data.json（日次集計のスナップショット、1行JSON）
 Vercel ビルド: `node build.mjs`
    │  site/index.html に style.css・app.js・data.json をインライン化
    │  （app.js の __JEPX_DATA_JSON__ を data.json に置換）
+   │  site/ogp.png → dist/ogp.png として同梱
    ▼
 dist/index.html（単一HTML・ビルド成果物はコミットしない）
    ▼
@@ -37,6 +38,7 @@ dist/index.html（単一HTML・ビルド成果物はコミットしない）
 | 全体整合性 | `jepx/store.py: validate_days` | 欠測日・`0 ≤ 0.01円コマ数 ≤ 有効コマ数 ≤ 48` を検証 |
 | 無変更なら触らない | `jepx/__main__.py` | 変化0日なら `data.json` を書き換えない＝無駄なコミットを作らない |
 | アトミック書き込み | `jepx/store.py: write_document` | 一時ファイル→rename |
+| 失敗の可視化 | `.github/workflows/update-data.yml` | 失敗時にIssueを自動作成（openの既存Issueがあれば重複起票しない） |
 
 ## site/ の構成
 

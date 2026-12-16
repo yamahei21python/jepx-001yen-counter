@@ -42,7 +42,7 @@ JEPX公式 spot_summary 年度別CSV
 | `site/` | サイトのソース（`index.html` / `style.css` / `app.js`） |
 | `build.mjs` | `site/` + `data.json` → `dist/index.html`（CSS・JS・データをインライン化） |
 | `data.json` | 日次集計データ（自動更新の生成物。手で編集しない） |
-| `docs/` | アーキテクチャ・データ形式・調査メモ |
+| `docs/` | アーキテクチャ・データ形式・調査メモ・OGP画像 |
 | `.github/workflows/` | `update-data.yml`（毎日のデータ更新） / `ci.yml`（テストとビルド） |
 
 ## ローカルで動かす
@@ -87,6 +87,11 @@ python3 scripts/verify_counts.py spot_summary_2025.csv 2025-04-01 2026-03-31 東
 出所: [一般社団法人 日本卸電力取引所（JEPX）](https://www.jepx.jp/) スポット市場取引結果（年度別CSV）。
 集計は本サイトによる。データの利用条件はJEPXの免責事項・著作権の定めに従うこと。
 「商業的利用は契約が必要」という文面の現行所在は未確定のため、商用利用の前にJEPXへの確認を推奨する。
+
+## セキュリティ・行動規範
+
+- 脆弱性の報告: [SECURITY.md](SECURITY.md)
+- コミュニティの行動規範: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## ライセンス
 

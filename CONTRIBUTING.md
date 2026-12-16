@@ -14,6 +14,9 @@ node scripts/check_built.mjs               # 生成物の検品
 python3 -m jepx --dry-run                  # 実データで検証（ネットワークあり）
 ```
 
+- 行動規範: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- 脆弱性の報告は公開Issueに書かず [SECURITY.md](SECURITY.md) の手順で
+
 ## 変更のルール
 
 - **集計定義を変えない**: 「ちょうど 0.01円/kWh のコマを数える」「空欄は分母から除外」は

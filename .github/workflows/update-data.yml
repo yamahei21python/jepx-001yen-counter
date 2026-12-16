@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: update-data
@@ -38,3 +39,22 @@ jobs:
           git add data.json
           git commit -m "data: update JEPX daily counts ($(TZ=Asia/Tokyo date +%F))"
           git push
+      - name: Open issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing=$(gh issue list --state open --json title \
+            --jq '[.[] | select(.title | startswith("データ更新が失敗"))] | length')
+          if [ "$existing" != "0" ]; then
+            echo "openの失敗Issueが既にあるため新規起票しない"
+            exit 0
+          fi
+          gh issue create \
+            --title "データ更新が失敗しました（$(TZ=Asia/Tokyo date +%F)）" \
+            --body "毎日のJEPXデータ更新ワークフローが失敗しました。サイトは前回のデータを表示し続けています。
+
+          - 実行ログ: $RUN_URL
+
+          確認のヒント: JEPX公式サイトの応答（Referer付き取得）・CSV形式変更・GitHub Actionsのログを確認してください。復旧後はこのIssueを閉じてください。"

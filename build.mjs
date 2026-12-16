@@ -1,6 +1,6 @@
 // site/（index.html・style.css・app.js）と data.json から dist/index.html を作る（Vercelビルド用）。
 // 出力は配信を単純にするため単一HTML（CSS・JS・データをインライン化）。
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const EXPECTED_SERIES = 10;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -85,4 +85,7 @@ html = html.replace(SCRIPT_TAG, () => `<script>\n${js.replace(PLACEHOLDER, () =>
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/index.html", html);
 copyFileSync("data.json", "dist/data.json");
+// OGP画像はビルド成果物として配信（未配置ならビルドを落とす）
+if (!existsSync("site/ogp.png")) throw new Error("site/ogp.png が無い");
+copyFileSync("site/ogp.png", "dist/ogp.png");
 console.log(`built dist/index.html (${data.first_date}..${data.last_date}, ${data.days.length} days)`);

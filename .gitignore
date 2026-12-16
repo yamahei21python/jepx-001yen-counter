@@ -8,6 +8,8 @@ data_raw/
 __pycache__/
 *.pyc
 .venv/
+.coverage
+htmlcov/
 
 # エディタ・OS
 .DS_Store
