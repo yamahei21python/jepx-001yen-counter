@@ -47,10 +47,13 @@ def aggregate(csv_bytes: bytes, start: str, end: str, areas: list[str]) -> dict[
                 continue
             valid[area] += 1
             try:
-                if Decimal(raw) == TARGET:
-                    counts[area] += 1
+                price = Decimal(raw)
             except InvalidOperation as exc:
                 raise ValueError(f"数値でない価格: {delivered} {area} {raw!r}") from exc
+            if not price.is_finite():
+                raise ValueError(f"有限値でない価格: {delivered} {area} {raw!r}")
+            if price == TARGET:
+                counts[area] += 1
     return {a: (counts[a], valid[a]) for a in areas}
 
 

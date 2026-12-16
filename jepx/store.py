@@ -10,7 +10,7 @@ import json
 from datetime import date, datetime
 from pathlib import Path
 
-from .areas import AREAS, JST, SLOTS_PER_DAY
+from .areas import AREAS, JST, SLOTS_PER_DAY, fy_range
 
 SOURCE_NOTE = "JEPX（日本卸電力取引所）スポット市場取引結果 spot_summary 年度別CSV"
 _SERIES = len(AREAS)
@@ -33,7 +33,13 @@ def load_days(path: Path = DEFAULT_PATH) -> dict[str, list[int]]:
     for row in doc.get("days", []):
         if not isinstance(row, list) or len(row) != 1 + 2 * _SERIES:
             raise StoreError("data.json: days の行形式が異常")
-        days[str(row[0])] = [int(v) for v in row[1:]]
+        date_key = str(row[0])
+        if date_key in days:
+            raise StoreError(f"data.json: 日付が重複 {date_key}")
+        values = row[1:]
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in values):
+            raise StoreError(f"data.json: {date_key} の値が整数でない")
+        days[date_key] = values
     validate_days(days)
     return days
 
@@ -68,11 +74,17 @@ def merge_fy(
 
     取得日数が既存より少ない場合は切り捨て・形式変更を疑って中止する。
     """
-    lo, hi = f"{fy}-04-01", f"{fy + 1}-03-31"
-    existing_in_fy = sum(1 for d in merged if lo <= d <= hi)
-    if len(fetched) < existing_in_fy:
+    lo, hi = fy_range(fy)
+    existing_in_fy = {d for d in merged if lo <= d <= hi}
+    if len(fetched) < len(existing_in_fy):
         raise StoreError(
-            f"FY{fy}: 取得 {len(fetched)} 日 < 既存 {existing_in_fy} 日。縮小を防ぐため中止"
+            f"FY{fy}: 取得 {len(fetched)} 日 < 既存 {len(existing_in_fy)} 日。縮小を防ぐため中止"
+        )
+    # 日数が同じでも「旧日が消えて新日が増えた」形の差し替えを検知する
+    disappeared = sorted(existing_in_fy - set(fetched))
+    if disappeared:
+        raise StoreError(
+            f"FY{fy}: 取得結果から日付が消えた 例={disappeared[:3]}"
         )
     changed: list[str] = []
     for d in sorted(fetched):

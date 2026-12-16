@@ -73,6 +73,29 @@ class RoundtripTest(unittest.TestCase):
             with self.assertRaises(StoreError):
                 load_days(path)
 
+    def _write_doc(self, days: list[list[object]]) -> Path:
+        path = Path(tempfile.mkdtemp()) / "data.json"
+        path.write_text(
+            json.dumps(
+                {"areas": list(AREAS), "days": days}, ensure_ascii=False
+            ),
+            encoding="utf-8",
+        )
+        return path
+
+    def test_load_rejects_duplicate_dates(self) -> None:
+        path = self._write_doc(
+            [["2025-04-01"] + day(), ["2025-04-01"] + day()]
+        )
+        with self.assertRaises(StoreError):
+            load_days(path)
+
+    def test_load_rejects_non_integer_values(self) -> None:
+        float_row = [1.5] + day()[1:]
+        path = self._write_doc([["2025-04-01"] + float_row])
+        with self.assertRaises(StoreError):
+            load_days(path)
+
 
 class MergeTest(unittest.TestCase):
     def test_returns_changed_dates(self) -> None:
@@ -93,6 +116,13 @@ class MergeTest(unittest.TestCase):
         fetched = {"2025-04-01": day(count=1)}
         merge_fy(merged, fetched, 2025)
         self.assertEqual(merged["2024-03-31"], day())
+
+    def test_same_count_but_missing_day_raises(self) -> None:
+        # 日数は同じでも日付が入れ替わる取得は拒否する
+        merged = {"2025-04-01": day(), "2025-04-02": day()}
+        fetched = {"2025-04-02": day(), "2025-04-03": day()}
+        with self.assertRaises(StoreError):
+            merge_fy(merged, fetched, 2025)
 
 
 class BuildDocumentTest(unittest.TestCase):

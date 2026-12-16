@@ -30,28 +30,28 @@ class AggregateSampleTest(unittest.TestCase):
         self.assertEqual(self.days["2025-04-02"][I["東北"]], 1)
         rec = [a + b for a, b in zip(self.days["2025-04-01"], self.days["2025-04-02"])]
         self.assertEqual(rec[I["東北"]], 2)
-        self.assertEqual(rec[SERIES + I["東北"]], 3)
+        self.assertEqual(rec[SERIES + I["東北"]], 95)
 
     def test_blank_is_excluded_from_denominator(self) -> None:
-        # 九州: 0.01, 0.01, "0.010", 15.00 -> count 3 / valid 4
+        # 九州: 0.01, 0.01, "0.010", 15.00×93 -> count 3 / valid 96
         rec = [a + b for a, b in zip(self.days["2025-04-01"], self.days["2025-04-02"])]
         self.assertEqual(rec[I["九州"]], 3)
-        self.assertEqual(rec[SERIES + I["九州"]], 4)
+        self.assertEqual(rec[SERIES + I["九州"]], 96)
 
     def test_decimal_string_0_010_counts_as_0_01(self) -> None:
         self.assertEqual(self.days["2025-04-02"][I["九州"]], 1)
 
     def test_blank_cell_not_counted_as_zero_yen(self) -> None:
-        # システム: 0.01, 空欄, 0.01, 0.01 -> count 3 / valid 3
+        # システム: 0.01, 空欄, 0.01, 0.01 -> count 3 / valid 95 (空欄1コマを除外)
         rec = [a + b for a, b in zip(self.days["2025-04-01"], self.days["2025-04-02"])]
         self.assertEqual(rec[I["システム"]], 3)
-        self.assertEqual(rec[SERIES + I["システム"]], 3)
+        self.assertEqual(rec[SERIES + I["システム"]], 95)
 
     def test_non_target_price_not_counted(self) -> None:
-        # 北海道は全コマ15.00 -> count 0 / valid 4
+        # 北海道は全コマ15.00 -> count 0 / valid 96
         rec = [a + b for a, b in zip(self.days["2025-04-01"], self.days["2025-04-02"])]
         self.assertEqual(rec[I["北海道"]], 0)
-        self.assertEqual(rec[SERIES + I["北海道"]], 4)
+        self.assertEqual(rec[SERIES + I["北海道"]], 96)
 
 
 class AggregateErrorTest(unittest.TestCase):
@@ -83,6 +83,23 @@ class AggregateErrorTest(unittest.TestCase):
     def test_not_cp932_raises(self) -> None:
         with self.assertRaises(AggregationError):
             aggregate_fy_csv(b"\x81\x00,\n", 2025)
+
+    def test_truncated_day_raises(self) -> None:
+        # 48コマ未満の日は途中切断の疑いとして中止（黙って過少計上しない）
+        lines = load_fixture().rstrip(b"\n").split(b"\n")
+        truncated = b"\n".join(lines[:-1])  # 最終行（2025-04-02 の48コマ目）を落とす
+        with self.assertRaises(AggregationError):
+            aggregate_fy_csv(truncated, 2025)
+
+    def test_nan_price_raises(self) -> None:
+        body = load_fixture().replace(b"15.00", b"NaN", 1)
+        with self.assertRaises(AggregationError):
+            aggregate_fy_csv(body, 2025)
+
+    def test_infinity_price_raises(self) -> None:
+        body = load_fixture().replace(b"15.00", b"Infinity", 1)
+        with self.assertRaises(AggregationError):
+            aggregate_fy_csv(body, 2025)
 
 
 if __name__ == "__main__":
