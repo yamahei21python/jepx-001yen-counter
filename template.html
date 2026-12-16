@@ -424,7 +424,7 @@ function renderChart(rows){
   // nice ceiling
   var pow = Math.pow(10, Math.floor(Math.log10(maxV || 1)));
   var ceil = Math.ceil((maxV || 1) / (pow/2)) * (pow/2);
-  if(ceil <= 0) ceil = 1;
+  if(ceil < 4) ceil = 4; // 小さい値でも目盛りラベルが重複しないようにする
 
   // draw at the container's real width so axis text stays legible on phones
   var W = Math.max(300, Math.min(960, chartEl.clientWidth || 960));
