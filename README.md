@@ -26,7 +26,7 @@ JEPX（日本卸電力取引所）スポット市場で、エリアプライス�
 JEPX公式 spot_summary 年度別CSV
   └─ python3 -m jepx（GitHub Actions が毎日 17:30 JST に実行）
        └─ data.json（日次集計: 日 × 10系列の0.01円コマ数と有効コマ数）
-            └─ node build.mjs が template.html に埋め込み → Vercel が配信
+            └─ node build.mjs が site/ を単一HTMLにインライン化 → Vercel が配信
 ```
 
 詳細: [docs/architecture.md](docs/architecture.md) ／ データ形式: [docs/data-format.md](docs/data-format.md)
@@ -38,8 +38,9 @@ JEPX公式 spot_summary 年度別CSV
 | `jepx/` | 取得・集計・保存のパッケージ（`python3 -m jepx` の実体） |
 | `tests/` | 単体・CLIテスト（`unittest`、追加依存なし） |
 | `scripts/verify_counts.py` | 公式CSVから独立に再集計して表示値を検算するツール |
-| `template.html` | サイト本体（データ埋め込み前の単一HTML） |
-| `build.mjs` | `template.html` + `data.json` → `dist/index.html` |
+| `scripts/check_built.mjs` | 生成物の検品（title・埋め込みデータ・JS構文） |
+| `site/` | サイトのソース（`index.html` / `style.css` / `app.js`） |
+| `build.mjs` | `site/` + `data.json` → `dist/index.html`（CSS・JS・データをインライン化） |
 | `data.json` | 日次集計データ（自動更新の生成物。手で編集しない） |
 | `docs/` | アーキテクチャ・データ形式・調査メモ |
 | `.github/workflows/` | `update-data.yml`（毎日のデータ更新） / `ci.yml`（テストとビルド） |
@@ -54,6 +55,7 @@ python3 -m jepx               # 当年度・前年度を取得して data.json �
 python3 -m jepx --all         # 全年度を再取得
 python3 -m jepx --from-dir DIR # 取得せず DIR/spot_summary_YYYY.csv を使う
 node build.mjs                # dist/index.html を生成
+node scripts/check_built.mjs  # 生成物の検品
 ```
 
 テスト:
@@ -88,6 +90,6 @@ python3 scripts/verify_counts.py spot_summary_2025.csv 2025-04-01 2026-03-31 東
 
 ## ライセンス
 
-- コード（`jepx/`・`tests/`・`scripts/`・`build.mjs`・`template.html` など）: [MIT License](LICENSE)
+- コード（`jepx/`・`tests/`・`scripts/`・`site/`・`build.mjs` など）: [MIT License](LICENSE)
 - `data.json` および `dist/` に埋め込まれる集計データ: JEPX の提供データに由来するため、
   上記の「出所・利用条件」に従う（MITライセンスの対象外）

@@ -10,6 +10,7 @@ Issue・PR とも日本語/英語どちらでも歓迎します。
 ```sh
 python3 -m unittest discover -s tests -v   # テスト
 node build.mjs                             # ビルド確認
+node scripts/check_built.mjs               # 生成物の検品
 python3 -m jepx --dry-run                  # 実データで検証（ネットワークあり）
 ```
 
