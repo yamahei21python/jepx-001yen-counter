@@ -64,6 +64,35 @@ node scripts/check_built.mjs  # 生成物の検品
 python3 -m unittest discover -s tests -v
 ```
 
+## Forkして自分で公開する
+
+自分のアカウントで同じサイトを動かしたい場合の手順。
+
+1. このリポジトリを **Fork**
+2. [Vercel](https://vercel.com/new) で Fork したリポジトリを **Import**
+   - `vercel.json` に `buildCommand: "node build.mjs"` / `outputDirectory: "dist"` が
+     入っているので、フレームワーク設定は追加不要
+3. Fork 先の **Settings → Actions → General → Workflow permissions** を
+   **Read and write permissions** に変更
+   （`update-data.yml` が `data.json` をコミット・push するために必要）
+4. **Actions → Update JEPX data → Run workflow** を1回実行して動作確認
+   - Fork 時点で `data.json` は全期間の最新データを引き継いでいる
+   - ワークフローが取得するのは既定で当年度・前年度。全年度を取り直したい場合は
+     ローカルで `python3 -m jepx --all` を実行して `data.json` を push する
+5. 以降は毎日 17:30 JST に自動更新され、push のたびに Vercel が自動デプロイする
+
+データ更新に失敗すると Actions が自動で Issue を作成する（open の失敗Issueが
+ある間は重複起票しない）。サイトは前回のデータを表示し続ける。
+
+## データだけ使いたい場合
+
+集計済みの日次データは静的JSONとして配信している。形式は [docs/data-format.md](docs/data-format.md) を参照。
+
+- 本番: https://jepx-001yen-counter.vercel.app/data.json
+- 例: `jq '.days[-1]' data.json` で最新日の `[受渡日, 0.01円コマ数×10系列, 有効コマ数×10系列]`
+
+再利用時は下記「出所・利用条件」に従うこと（コードのMITとは扱いが別）。
+
 ## 検算
 
 表示された数字は、JEPX公式CSVを落として `scripts/verify_counts.py` に渡せば
