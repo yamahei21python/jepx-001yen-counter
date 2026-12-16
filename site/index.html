@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="JEPXスポット市場でエリアプライスが0.01円/kWhになった30分コマ数を、期間とエリア（システム＋9エリア）を指定して集計・比較できるサイト。2005年からの日次データを毎日自動更新。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="JEPX 0.01円コマ数カウンター" />
+<meta property="og:description" content="JEPXスポット市場で0.01円/kWhになった30分コマ数を期間・エリア指定で集計。2005年から毎日自動更新。" />
+<meta property="og:url" content="https://jepx-001yen-counter.vercel.app/" />
+<meta name="twitter:card" content="summary" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f5" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e151c" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b6e6b'/%3E%3Ctext x='50' y='70' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E0%3C/text%3E%3C/svg%3E" />
+<title>JEPX 0.01円コマ数カウンター</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>JEPXスポット価格が<span class="price">0.01円/kWh</span>になったコマ数</h1>
+    <p class="lead">期間（受渡日）とエリアを選ぶと、30分コマのうち価格が0.01円だったコマ数を数えて比較できます。1日は48コマです。</p>
+  </header>
+
+  <section class="card" aria-label="条件指定">
+    <div class="controls-grid">
+      <div>
+        <span class="field-label" id="period-label">期間（受渡日・両端含む）</span>
+        <div class="dates" role="group" aria-labelledby="period-label">
+          <input type="date" id="from" aria-label="開始日">
+          <span class="tilde">〜</span>
+          <input type="date" id="to" aria-label="終了日">
+        </div>
+        <div class="presets" id="presets"></div>
+        <p class="range-note" id="range-note"></p>
+      </div>
+      <div>
+        <span class="field-label" id="area-label">エリア（複数選択可）</span>
+        <div class="areas" id="areas"></div>
+        <div class="area-actions">
+          <button type="button" id="select-all">全エリア選択</button>
+          <button type="button" id="select-none">選択解除</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="summary">
+    <span class="period" id="summary-period"></span>
+    <span class="days" id="summary-days"></span>
+  </div>
+  <p class="compare" id="compare"></p>
+
+  <section class="card" aria-label="集計結果">
+    <div class="table-head" aria-hidden="true">
+      <span>エリア</span><span>0.01円コマ数</span><span></span>
+      <span class="num">時間換算 ／ 割合 ／ 1日平均 ／ 有効コマ数</span>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section class="card" aria-label="推移グラフ">
+    <div class="chart-head">
+      <h2 id="chart-title">月別推移</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="chart-box" id="chart"></div>
+    <p class="chart-readout" id="chart-readout"></p>
+  </section>
+
+  <section class="card notes" aria-label="注記">
+    <h2>読み方・注記</h2>
+    <ul>
+      <li>期間は開始日・終了日の両端を含みます。日付は受渡日です。</li>
+      <li>0.01円/kWhは取引の呼値の単位（刻み幅）で、事実上の下限価格です。ここでは価格がちょうど0.01円だったコマを数えています。</li>
+      <li>割合は「0.01円コマ数 ÷ 有効コマ数」です。エリアプライスが空欄のコマ（2011年の東京、2018年の北海道など）は分母から除外しています。</li>
+      <li>価格が0.01円であることと、再エネの出力制御が実施されたことは同じではありません。出力制御の有無はこの集計からは分かりません。</li>
+      <li>「システムプライス」は連系線の容量制約を考えない全国共通の基準価格、「エリアプライス」は制約を反映してエリアごとに分かれた価格です。分断がなければ両者は一致します。</li>
+      <li>月別グラフの両端の月は、指定期間に含まれる日だけを集計した部分月になることがあります。期間が3年を超えると年別表示に切り替わります。</li>
+      <li id="data-range"></li>
+      <li>データは毎日夕方（日本時間）にJEPX公式CSVから自動取得して更新しています。取得に失敗した日は前回までのデータを表示します。</li>
+    </ul>
+    <p class="source-line">出所：<a href="https://www.jepx.jp/" target="_blank" rel="noopener">一般社団法人 日本卸電力取引所（JEPX）</a>スポット市場取引結果（年度別CSV）。集計は本サイトによるものです。</p>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
