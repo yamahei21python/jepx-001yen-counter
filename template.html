@@ -204,6 +204,7 @@
       <li>0.01円/kWhは取引の呼値の単位（刻み幅）で、事実上の下限価格です。ここでは価格がちょうど0.01円だったコマを数えています。</li>
       <li>割合は「0.01円コマ数 ÷ 有効コマ数」です。エリアプライスが空欄のコマ（2011年の東京、2018年の北海道など）は分母から除外しています。</li>
       <li>価格が0.01円であることと、再エネの出力制御が実施されたことは同じではありません。出力制御の有無はこの集計からは分かりません。</li>
+      <li>「システムプライス」は連系線の容量制約を考えない全国共通の基準価格、「エリアプライス」は制約を反映してエリアごとに分かれた価格です。分断がなければ両者は一致します。</li>
       <li>月別グラフの両端の月は、指定期間に含まれる日だけを集計した部分月になることがあります。期間が3年を超えると年別表示に切り替わります。</li>
       <li id="data-range"></li>
       <li>データは毎日夕方（日本時間）にJEPX公式CSVから自動取得して更新しています。取得に失敗した日は前回までのデータを表示します。</li>
@@ -241,6 +242,7 @@ function validDate(s, fallback){
   return fmtDate(parseDate(s)) === s ? s : fallback;
 }
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function dispName(i){ return AREAS[i] === "システム" ? "システムプライス" : AREAS[i]; }
 
 // ---- state from URL ----
 var params = new URLSearchParams(location.search);
@@ -305,7 +307,7 @@ var checkboxes = AREAS.map(function(name, i){
   var dot = document.createElement("span");
   dot.className = "dot"; dot.style.background = COLORS[i];
   label.appendChild(cb); label.appendChild(dot);
-  label.appendChild(document.createTextNode(name));
+  label.appendChild(document.createTextNode(dispName(i)));
   areasEl.appendChild(label);
   return cb;
 });
@@ -363,7 +365,7 @@ function render(){
   var totals = state.areas.map(function(i){
     var c=0, v=0;
     for(var r=0;r<rows.length;r++){ c+=rows[r][1+i]; v+=rows[r][11+i]; }
-    return {i:i, name:AREAS[i], count:c, valid:v};
+    return {i:i, name:dispName(i), count:c, valid:v};
   }).sort(function(a,b){return b.count-a.count;});
 
   document.getElementById("area-label").innerHTML =
@@ -426,7 +428,7 @@ function renderChart(rows){
   document.getElementById("chart-title").textContent =
     (yearly ? "年別" : "月別") + "推移（0.01円コマ数）";
   document.getElementById("legend").innerHTML = state.areas.map(function(i){
-    return '<span><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(AREAS[i])+'</span>';
+    return '<span><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(dispName(i))+'</span>';
   }).join("");
   var chartEl = document.getElementById("chart");
   var readout = document.getElementById("chart-readout");
@@ -488,7 +490,7 @@ function renderChart(rows){
       var label = bucketLabel(b.key, yearly);
       s += '<rect class="bar-rect" data-bucket="'+bi+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+
         '" width="'+Math.max(1,barW-1).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+
-        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+label+" "+esc(AREAS[i])+"："+num(v)+"コマ</title></rect>";
+        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+label+" "+esc(dispName(i))+"："+num(v)+"コマ</title></rect>";
     });
     if(bi % labelEvery === 0){
       var cx = padL + groupW*bi + groupW/2;
@@ -508,7 +510,7 @@ function attachReadout(chartEl, readout, buckets, yearly){
     var b = buckets[bi];
     readout.innerHTML = '<span class="ro-item"><strong>' + bucketLabel(b.key, yearly) + "</strong></span>" +
       state.areas.map(function(i){
-        return '<span class="ro-item">' + esc(AREAS[i]) + " " + num(b.vals[i]||0) + "コマ</span>";
+        return '<span class="ro-item">' + esc(dispName(i)) + " " + num(b.vals[i]||0) + "コマ</span>";
       }).join("");
   }
   showReadout(buckets.length - 1);
@@ -532,9 +534,9 @@ function renderMultiples(buckets, ceil, yearly, chartEl, readout){
     var total = 0;
     buckets.forEach(function(b){ total += b.vals[i] || 0; });
     var s = '<div class="multiple"><div class="multiple-head">' +
-      '<span class="m-name"><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(AREAS[i])+'</span>' +
+      '<span class="m-name"><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(dispName(i))+'</span>' +
       '<span class="m-total">計 ' + num(total) + 'コマ</span></div>';
-    s += '<svg viewBox="0 0 '+panelW+' '+H+'" role="img" aria-label="'+esc(AREAS[i])+'の'+(yearly?"年別":"月別")+'0.01円コマ数">';
+    s += '<svg viewBox="0 0 '+panelW+' '+H+'" role="img" aria-label="'+esc(dispName(i))+'の'+(yearly?"年別":"月別")+'0.01円コマ数">';
     [0, 0.5, 1].forEach(function(f){
       var y = padT + plotH - plotH*f;
       s += '<line x1="'+padL+'" y1="'+y+'" x2="'+(panelW-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>';
@@ -546,7 +548,7 @@ function renderMultiples(buckets, ceil, yearly, chartEl, readout){
       var x = padL + slotW*bi + (slotW-barW)/2, y = padT + plotH - h;
       s += '<rect class="bar-rect" data-bucket="'+bi+'" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+
         '" width="'+barW.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+
-        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+bucketLabel(b.key, yearly)+" "+esc(AREAS[i])+"："+num(v)+"コマ</title></rect>";
+        '" rx="1.5" fill="'+COLORS[i]+'"><title>'+bucketLabel(b.key, yearly)+" "+esc(dispName(i))+"："+num(v)+"コマ</title></rect>";
       if(bi % labelEvery === 0){
         s += '<text x="'+(padL + slotW*bi + slotW/2).toFixed(1)+'" y="'+(H-padB+18)+
           '" text-anchor="middle" font-size="11" fill="var(--sub)">'+bucketShort(b.key, yearly)+'</text>';
