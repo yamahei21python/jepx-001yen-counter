@@ -4,7 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<meta name="description" content="JEPXスポット市場でエリアプライスが0.01円/kWhになった30分コマ数を、期間とエリア（システム＋9エリア）を指定して集計・比較できるサイト。2005年からの日次データを毎日自動更新。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="JEPX 0.01円コマ数カウンター" />
+<meta property="og:description" content="JEPXスポット市場で0.01円/kWhになった30分コマ数を期間・エリア指定で集計。2005年から毎日自動更新。" />
+<meta property="og:url" content="https://jepx-001yen-counter.vercel.app/" />
+<meta name="twitter:card" content="summary" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef2f5" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e151c" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b6e6b'/%3E%3Ctext x='50' y='70' font-size='56' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E0%3C/text%3E%3C/svg%3E" />
 <title>JEPX 0.01円コマ数カウンター</title>
 <style>
   :root{
@@ -62,6 +70,8 @@
   .area-chip input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
   .area-chip .dot{width:11px;height:11px;border-radius:3px;flex:none}
   .area-chip:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .area-chip:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+  button:focus-visible,input[type="date"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .area-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
   .area-actions button{
     min-height:38px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer;
@@ -215,13 +225,18 @@ function fmtDate(ms){ var d=new Date(ms); function z(n){return (n<10?"0":"")+n;}
 function jpDate(s){ var p=s.split("-"); return p[0]+"年"+(+p[1])+"月"+(+p[2])+"日"; }
 function num(n){ return n.toLocaleString("ja-JP"); }
 function clampDate(s){ if(s<FIRST) return FIRST; if(s>LAST) return LAST; return s; }
+function validDate(s, fallback){
+  // 実在する日付だけ通す（2025-13-99 のようなURLパラメータで表示と集計が食い違わないように）
+  if(!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return fallback;
+  return fmtDate(parseDate(s)) === s ? s : fallback;
+}
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
 // ---- state from URL ----
 var params = new URLSearchParams(location.search);
 var state = {
-  from: clampDate(params.get("from") || DEFAULT_FROM),
-  to: clampDate(params.get("to") || DEFAULT_TO),
+  from: clampDate(validDate(params.get("from"), DEFAULT_FROM)),
+  to: clampDate(validDate(params.get("to"), DEFAULT_TO)),
   areas: null
 };
 if(state.from > state.to){ var t=state.from; state.from=state.to; state.to=t; }
@@ -421,10 +436,14 @@ function renderChart(rows){
   var maxV = 0;
   buckets.forEach(function(b){ state.areas.forEach(function(i){
     if(b.vals[i] > maxV) maxV = b.vals[i]; }); });
-  // nice ceiling
-  var pow = Math.pow(10, Math.floor(Math.log10(maxV || 1)));
-  var ceil = Math.ceil((maxV || 1) / (pow/2)) * (pow/2);
-  if(ceil < 4) ceil = 4; // 小さい値でも目盛りラベルが重複しないようにする
+  // nice ceiling: 4分割の目盛りが整数で等間隔になる上限を選ぶ
+  var ceil = 4;
+  for(var scale = 1; ceil < maxV; scale *= 10){
+    var cand = [4,8,12,16,20,24,32,40,48,60,80,100,120,160,200,240,320,400,480,600,800]
+      .map(function(n){ return n * scale; })
+      .filter(function(n){ return n >= maxV; });
+    if(cand.length) ceil = cand[0];
+  }
 
   // draw at the container's real width so axis text stays legible on phones
   var W = Math.max(300, Math.min(960, chartEl.clientWidth || 960));
